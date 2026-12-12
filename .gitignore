@@ -11,3 +11,5 @@ __pycache__
 *.xml
 *.iml
 md5sums
+/build/
+/bible/

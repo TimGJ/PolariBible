@@ -1,69 +1,54 @@
-PYTHON  = /usr/bin/python3
-LATEX	= /usr/bin/xelatex
-CONVERT = /usr/bin/convert
-PANDOC  = /usr/bin/pandoc
-WEBDIR  = bible
+PYTHON ?= python3
+XELATEX ?= xelatex
+PANDOC ?= pandoc
+GIMP ?= gimp
+SITE := bible
+PDF_DIR := build/pdf
+DICTIONARIES := phrases.dict words.dict
+ILLUSTRATIONS := $(wildcard *.xcf)
+IMAGES := $(ILLUSTRATIONS:%.xcf=build/images/%.png)
 
-# Didn't want to delete these definitions as they
-# might come in handy later
+.DELETE_ON_ERROR:
+.PHONY: all site web rawhtml pdf clean test
+all: site
+site web rawhtml: $(SITE)/index.html
+pdf: $(PDF_DIR)/bible.pdf
 
-OLD     = genesis exodus leviticus numbers deuteronomy \
-	joshua judges ruth 1samuel 2samuel 1kings 2kings \
-	1chronicles 2chronicles ezra nehemiah esther job \
-	psalms proverbs ecclesiastes songofsolomon isaiah \
-	jeremiah lamentations ezekiel daniel hosea joel \
-	amos obadiah jonah micah nahum habakkuk zephaniah \
-	haggai zechariah malachi
+bible.pkl dictionaries.pkl &: PerformTranslation.py PolariBible.py kjv12.txt $(DICTIONARIES)
+	$(PYTHON) PerformTranslation.py $(if $(JOBS),--jobs $(JOBS))
 
-NEW     = matthew mark luke john acts romans \
-	1corinthians 2corinthians galatians ephesians \
-	philippians colossians 1thessalonians 2thessalonians \
-	1timothy 2timothy titus philemon hebrews james \
-	1peter 2peter 1john 2john 3john jude revelation 
+# Export in one GIMP invocation. Remove existing outputs before running so that
+# a batch error cannot leave behind a mixture of old and newly exported images.
+$(IMAGES) &: $(ILLUSTRATIONS) build_tools/export-illustrations.scm
+	mkdir -p build/images
+	rm -f $(IMAGES)
+	$(GIMP) --new-instance --no-interface --batch-interpreter=plug-in-script-fu-eval \
+		-b '(load "build_tools/export-illustrations.scm")' -b '(gimp-quit 0)'
+	@for image in $(IMAGES); do test -s "$$image" || exit 1; done
 
-IMAGES  = ATypicalFridayNightOnCanalStreet \
-	FlyLeaf GethsemeneWasANotoriousCruisingGround \
-	GoodSamaritan LookItsTheLawScarper \
-	MosesWithTablets SermonOnTheMount
+$(PDF_DIR)/bible.tex: bible.pkl dictionaries.pkl $(IMAGES) introduction.txt \
+		PickleToLaTeX.py CreateIntroductionTex.py GetBuildInfo.py PolariBible.py
+	mkdir -p $(PDF_DIR)
+	cp introduction.txt dictionaries.pkl $(IMAGES) $(PDF_DIR)/
+	cd $(PDF_DIR) && $(PYTHON) ../../CreateIntroductionTex.py
+	cd $(PDF_DIR) && $(PYTHON) ../../GetBuildInfo.py
+	cd $(PDF_DIR) && $(PYTHON) ../../PickleToLaTeX.py ../../bible.pkl
 
+$(PDF_DIR)/bible.pdf: $(PDF_DIR)/bible.tex
+	cd $(PDF_DIR) && $(XELATEX) -halt-on-error -interaction=nonstopmode bible.tex
+	cd $(PDF_DIR) && $(XELATEX) -halt-on-error -interaction=nonstopmode bible.tex
 
-Dictionaries := words.dict phrases.dict
+# Retain the optional EPUB target for readers who build it locally.
+bible.epub: $(PDF_DIR)/bible.tex
+	cd $(PDF_DIR) && $(PANDOC) --toc-depth=2 -o ../../$@ bible.tex
 
-bible :	rawhtml bible.pdf
+$(SITE)/index.html: bible.pkl dictionaries.pkl $(PDF_DIR)/bible.pdf $(IMAGES) \
+		BuildWebsite.py introduction.txt site/style.css site/reader.js
+	$(PYTHON) BuildWebsite.py
 
-%.png : %.xcf
-	$(CONVERT) -flatten $< $@
+test:
+	$(PYTHON) -m unittest discover -s tests
 
-%.epub : %.tex
-	$(PANDOC) --toc-depth=2 -o $@ $<
-
-bible.pkl : $(Dictionaries) PerformTranslation.py
-	$(PYTHON) PerformTranslation.py
-
-introduction.tex : introduction.txt CreateIntroductionTex.py
-	$(PYTHON) CreateIntroductionTex.py $(Dictionaries)
-
-buildinfo.tex buildinfo.html: GetBuildInfo.py
-	$(PYTHON) GetBuildInfo.py
-
-
-bible.epub : bible.tex
-
-rawhtml : bible.pkl buildinfo.html
-	$(PYTHON) PickleToRawHTML.py bible.pkl
-	cp introduction.txt introduction.html
-
-bible.pdf : bible.pkl dictionaries.pkl introduction.tex buildinfo.tex buildinfo.html PickleToLaTeX.py $(IMAGES:=.png)
-	rm -vf *.{aux,toc,pdf,tex}
-	$(PYTHON) PickleToLaTeX.py bible.pkl
-	$(LATEX) bible.tex
-	$(LATEX) bible.tex
-	rm -v *.aux *.tex
-
-web: rawhtml
-	mkdir -p $(WEBDIR)
-	mv -v *.html $(WEBDIR)
-
-.PHONY: clean
 clean:
-	rm -vrf *.log *.tmp *.tex *.png *.toc *.aux *.pyc *.ppk *.pkl *.html *.rhtml *.pdf *.epub md5sums $(WEBDIR) *~ 2> /dev/null
+	rm -rf build $(SITE)
+	rm -f bible.pkl dictionaries.pkl bible.epub
