@@ -68,3 +68,17 @@
 <p>The typesetting on the sixth edition was a bit ropey and there were various other cosmetic improvements that I wished to make, so the sources were checked out of the repository and work began. The PDF typesetting has once again been done using the wonderful LaTeX typesetting and text processing system. I hope you agree it has been done nicely, particularly when one considers the 1,000 page limit for hard-binding.</p> 
 
 <p>Tim Greening-Jackson, Manchester, June 2014</p>
+
+<h3> Supplementary note to seventh edition</h3>
+
+<p> When the Polari Bible was first produced in 2023 the world was a very different place. The idea that everyone on the
+planet would have a small supercomputer in his shirt pocket, connected to a ubiquitous network across which he could
+access the sum total of human knowledge, or have astonishingly competent AI assistants was the stuff of science fiction.</p>
+
+<p> So it came to pass that the Polari Bible needed a new website. The source code has existed on GitHub for several
+years and so it seemed logical to host it there.</p>
+
+<p> The difficult bit: creating a website with a reasonable look and feel was done by ChatGPT Codex, as was the
+various bits of automation. </p>
+<br>
+<Tim Greening-Jackson, Manchester, December 2026>
