@@ -90,6 +90,11 @@ h2 { font-size: clamp(1.65rem, 3.6vw, 2.65rem); margin: 0 0 .6em; }
 .directory { max-width: 74rem; padding-block: 3rem 5rem; }
 .book-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 3rem; }
 .book-group { min-width: 0; }
+.directory-extra { margin-block: 1.25rem; font-weight: 700; }
+.glossary { margin: 1.75rem 0 0; }
+.glossary > div { border-top: 1px solid var(--line); padding: .6rem 0; }
+.glossary dt { font-weight: 700; }
+.glossary dd { margin: .15rem 0 0; }
 .book-group :is(h2, h3) {
   font-size: clamp(1.45rem, 3vw, 2.15rem);
   font-weight: 500;
@@ -120,7 +125,7 @@ h2 { font-size: clamp(1.65rem, 3.6vw, 2.65rem); margin: 0 0 .6em; }
 .verse { margin: .45rem 0; }
 .verse-number { font: 700 .76rem/1.4 var(--ui); margin-right: .27rem; }
 .verse:target { background: #ebd9db; }
-.polari { color: var(--accent); }
+.polari { color: var(--accent); cursor: help; }
 .adjacent { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .adjacent span { display: block; color: var(--muted); font: .8rem/1.5 var(--ui); }
 .about h2 { margin-top: 1.2em; }

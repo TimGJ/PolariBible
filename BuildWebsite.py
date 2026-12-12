@@ -17,7 +17,8 @@ def render_verse(text):
     offset = 0
     for substitution in SUBSTITUTION.finditer(text):
         parts.extend((escape(text[offset:substitution.start()]),
-                      f'<em class="polari">{escape(substitution[2])}</em>'))
+                      f'<em class="polari" title="{escape(substitution[1])}">'
+                      f'{escape(substitution[2])}</em>'))
         offset = substitution.end()
     parts.append(escape(text[offset:]))
     return "".join(parts)
@@ -57,15 +58,17 @@ def book_link(book, prefix=""):
     return f'<a href="{prefix}{book.stem}.html">{escape(book.title)}</a>'
 
 
-def book_directory(books, prefix="", heading_level=2):
+def book_directory(books, site_prefix="", heading_level=2):
     groups = []
     for testament in ("Old", "New"):
-        links = "\n".join(f"<li>{book_link(book, prefix)}</li>"
+        links = "\n".join(f"<li>{book_link(book, site_prefix + 'books/')}</li>"
                           for book in books if book.testament == testament)
         groups.append(f'<section class="book-group" id="{testament.lower()}-testament">'
                       f'<h{heading_level}>{testament} Testament</h{heading_level}>'
                       f'<ul class="book-list">{links}</ul></section>')
-    return '<div class="book-groups">' + "".join(groups) + "</div>"
+    return f"""<p class="directory-extra"><a href="{site_prefix}about.html">Introduction and Credits</a></p>
+<div class="book-groups">{"".join(groups)}</div>
+<p class="directory-extra"><a href="{site_prefix}glossary.html">Glossary</a></p>"""
 
 
 def book_page(book: Book, previous, following):
@@ -88,8 +91,12 @@ def book_page(book: Book, previous, following):
     navigation = []
     if previous:
         navigation.append(f'<div><span>Previous book</span>{book_link(previous)}</div>')
+    else:
+        navigation.append('<div><a href="../about.html">← Introduction and Credits</a></div>')
     if following:
         navigation.append(f'<div><span>Next book</span>{book_link(following)}</div>')
+    else:
+        navigation.append('<div><a href="../glossary.html">Glossary →</a></div>')
     return f"""<article class="reader">
   <header class="reader-header">
     <a class="back" href="./">← All books</a>
@@ -105,6 +112,23 @@ def book_page(book: Book, previous, following):
 </article>"""
 
 
+def glossary_page(entries, last_book):
+    meanings = {}
+    for entry in entries:
+        meanings.setdefault(entry.polari, set()).add(entry.english)
+    terms = []
+    for term in sorted(meanings, key=str.casefold):
+        english = ", ".join(sorted(meanings[term], key=str.casefold))
+        terms.append(f"<div><dt>{escape(term)}</dt><dd>{escape(english)}</dd></div>")
+    return f"""<article class="about">
+  <h1>Glossary</h1>
+  <dl class="glossary">{"".join(terms)}</dl>
+  <nav class="adjacent" aria-label="Previous reading">
+    <div><span>Previous book</span>{book_link(last_book, "books/")}</div>
+  </nav>
+</article>"""
+
+
 def write_page(path, title, content, prefix=""):
     (SITE / path).write_text(layout(title, content, prefix), encoding="utf-8")
 
@@ -112,6 +136,9 @@ def write_page(path, title, content, prefix=""):
 def main():
     with Path("bible.pkl").open("rb") as source:
         books = pickle.load(source)
+
+    with Path("dictionaries.pkl").open("rb") as source:
+        dictionary = pickle.load(source)
 
     for directory in ("assets", "books", "downloads"):
         (SITE / directory).mkdir(parents=True, exist_ok=True)
@@ -137,7 +164,7 @@ def main():
 </section>
 <section class="browse" aria-labelledby="books-heading">
   <h2 id="books-heading">Books</h2>
-  {book_directory(books, prefix="books/", heading_level=3)}
+  {book_directory(books, heading_level=3)}
 </section>""")
 
     write_page("books/index.html", "Books · The Polari Bible", f"""
@@ -148,12 +175,18 @@ def main():
     <input type="search" id="book-query" autocomplete="off" placeholder="e.g. Psalms">
     <p class="filter-status" role="status"></p>
   </div>
-  {book_directory(books)}
+  {book_directory(books, site_prefix="../")}
 </div>""", "../")
 
     introduction = Path("introduction.txt").read_text(encoding="utf-8")
-    write_page("about.html", "Introduction and credits · The Polari Bible",
-               f'<article class="about">{introduction}</article>')
+    write_page("about.html", "Introduction and credits · The Polari Bible", f"""
+<article class="about">
+  {introduction}
+  <nav class="adjacent" aria-label="Next reading">
+    <div><span>Start the Old Testament</span>{book_link(books[0], "books/")}</div>
+  </nav>
+</article>""")
+    write_page("glossary.html", "Glossary · The Polari Bible", glossary_page(dictionary, books[-1]))
 
     for index, book in enumerate(books):
         previous = books[index - 1] if index else None

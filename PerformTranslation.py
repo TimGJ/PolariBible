@@ -51,80 +51,49 @@ def CompileTranslationDictionary(files):
                 table += ProcessDictionaryEntries(buff)
     return table
     
-def MakeHash(table):
-    """ Returns a dictionary keyed on the token nubmer from
-        the translation table """
-    return {t.index: t for t in table}
+def Polarify(verse, rules):
+    """Apply the dictionary in order and record the English text of each match."""
+    tokenised = verse
+    occurrences = []
 
-def Polarify(verse, table, hash):
-    """ Returns the text v as mangled by translation table t """
-    n = verse
-    # First of all tokenise the input...
+    def store_match(match):
+        occurrences.append((match.group(), polari))
+        return f"<token>{len(occurrences) - 1}</token>"
 
-    for pattern, token in table:
-        n = pattern.sub(token, n)
+    for pattern, polari in rules:
+        tokenised = pattern.sub(store_match, tokenised)
 
-    # Now de-tokenise it (in a single line of code). To explain...
-    # We have a line containing zero or more tokens - i.e. <token>nnn</token>
-    #
-    # The re.sub() function can take either a replacement string
-    # or a function which will be called with a single argument, that
-    # argument being the re.match() object. We need to look up
-    # the lexical value of token nnn and return that, hence the
-    # "hash" table on which the various tokens are keyed by their
-    # index number.
-    #
-    # Now if we explicitly called an external function then the
-    # hash structure wouldn't be in scope so we would have to do
-    # something horrible like make it a global; so instead we
-    # use a lambda which achieves the same thing as a function but
-    # with the hash structure accessible.
+    def render_match(match):
+        english, translation = occurrences[int(match[1])]
+        if match.start() == 0:
+            translation = translation.capitalize()
+        return f"<polari><from>{english}</from><to>{translation}</to></polari>"
 
-    m = re.sub(r"<token>(\d+)</token>", lambda x: \
-               "<polari><from>"+hash[int(x.group(1))].english+\
-               "</from><to>"+hash[int(x.group(1))].polari+"</to></polari>", n)
-    # Finally, if the replaced token was at the beginning of a sentence
-    # we need to make sure that the first letter is capitalised.
-    rb = re.compile("^<polari><from>(.*?)</from><to>(.*?)</to></polari>")
-    rw = re.compile("^(<polari><from>.*?</from><to>.*?</to></polari>)?")
-    sentences = m.split('.')
-    for i in range(len(sentences)):
-        sentences[i] = sentences[i].strip()
-        matched = rb.match(sentences[i])
-        if matched:
-            f = "{}".format(matched.groups()[0].capitalize())
-            t = "{}".format(matched.groups()[1].capitalize())
-            r = "<polari><from>{}</from><to>{}</to></polari>".format(f, t)
-            sentences[i] = rw.sub(r, sentences[i])
-    n = ". ".join(sentences)
+    # Handle a substitution at the start of each sentence, before expanding
+    # its markup so punctuation in a match cannot split the markup.
+    return ". ".join(
+        re.sub(r"<token>(\d+)</token>", render_match, sentence.strip())
+        for sentence in tokenised.split(".")
+    )
 
-    return n
 
-def ProcessVerse(v, t, h):
-    """ Process a verse. Called by ProcessChapter() """
-    v.text = Polarify(v.text, t, h)
+def ProcessBook(book, rules):
+    for chapter in book.chapters:
+        for verse in chapter.verses:
+            verse.text = Polarify(verse.text, rules)
 
-def ProcessChapter(c, t, h):
-    """ Process a chapter. Called by ProcessBook() """
-    for v in c.verses:
-        ProcessVerse(v, t, h)
-
-def ProcessBook(book, table, hash):
-    for c in book.chapters:
-        ProcessChapter(c, table, hash)
 
 def PrepareWorker(table):
-    global rules, translations
-    translations = MakeHash(table)
+    global rules
     rules = [
         (re.compile(r"\b{}\b".format(entry.english), re.IGNORECASE),
-         "<token>{}</token>".format(entry.index))
+         entry.polari)
         for entry in table
     ]
 
 
 def TranslateBook(book):
-    ProcessBook(book, rules, translations)
+    ProcessBook(book, rules)
     return book
 
 

@@ -25,9 +25,9 @@ class TranslationTests(unittest.TestCase):
         parallel_text = [book.chapters[0].verses[0].text for book in parallel]
         self.assertEqual(parallel_text, serial_text)
         self.assertEqual(render_verse(parallel_text[0]),
-                         '<em class="polari">Bona duchess</em>. Two '
-                         '<em class="polari">pussy</em> and a scatalogue. ')
+                         '<em class="polari" title="Good lord">Bona duchess</em>. Two '
+                         '<em class="polari" title="cats">pussy</em> and a scatalogue. ')
 
     def test_verse_html_escapes_source_and_translation(self):
-        self.assertEqual(render_verse("A & B <polari><from>C</from><to>D < E</to></polari>"),
-                         'A &amp; B <em class="polari">D &lt; E</em>')
+        self.assertEqual(render_verse('A & B <polari><from>"C & D"</from><to>E < F</to></polari>'),
+                         'A &amp; B <em class="polari" title="&quot;C &amp; D&quot;">E &lt; F</em>')
