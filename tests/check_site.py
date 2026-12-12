@@ -9,6 +9,8 @@ class Page(HTMLParser):
         super().__init__()
         self.references = []
         self.ids = set()
+        self.book_groups = {}
+        self.book_group = None
         self.feed(path.read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attributes):
@@ -17,8 +19,18 @@ class Page(HTMLParser):
             if anchor in self.ids:
                 raise ValueError(f"Duplicate ID: {anchor}")
             self.ids.add(anchor)
+        if tag == "section" and attributes.get("class") == "book-group":
+            self.book_group = anchor
+            self.book_groups[anchor] = []
+        if tag == "a" and self.book_group and "href" in attributes:
+            self.book_groups[self.book_group].append(attributes["href"])
         self.references.extend(attributes[name] for name in ("href", "src")
                                if attributes.get(name))
+
+
+    def handle_endtag(self, tag):
+        if tag == "section":
+            self.book_group = None
 
 
 def main():
@@ -28,6 +40,25 @@ def main():
         raise SystemExit("Expected all 66 books and a book index")
     if not {site / "index.html", site / "about.html"}.issubset(pages):
         raise SystemExit("Missing the home or About page")
+
+    book_pages = set((site / "books").glob("*.html")) - {site / "books/index.html"}
+    expected_groups = {
+        "old-testament": (39, "genesis.html", "malachi.html"),
+        "new-testament": (27, "matthew.html", "revelation.html"),
+    }
+    for directory in (site / "index.html", site / "books/index.html"):
+        groups = pages[directory].book_groups
+        if list(groups) != list(expected_groups):
+            raise SystemExit(f"{directory.name}: expected Old Testament and New Testament")
+        listed_books = set()
+        for group, (count, first, last) in expected_groups.items():
+            links = groups[group]
+            targets = [(directory.parent / link).resolve() for link in links]
+            if len(targets) != count or (targets[0].name, targets[-1].name) != (first, last):
+                raise SystemExit(f"{directory.name}: incomplete or misordered {group}")
+            listed_books.update(targets)
+        if listed_books != book_pages:
+            raise SystemExit(f"{directory.name}: the directory must link to all 66 books")
 
     for path, page in pages.items():
         for link in page.references:
