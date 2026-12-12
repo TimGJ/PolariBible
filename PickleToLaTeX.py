@@ -18,7 +18,7 @@ LaTeXHeader = r"""
 \usepackage{multicol}
 \usepackage{fontspec}
 \usepackage{graphicx}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
 \setcounter{secnumdepth}{-2}
 \setcounter{tocdepth}{1}
 \usepackage[margin=2.5cm]{geometry}
@@ -93,7 +93,7 @@ def ProcessBook(book):
             print("\\subsection{{{} {}}}".format(chaptitle, c.index), file=o)
             for v in c.verses:
                 if "<polari>" in v.text:
-                    v.text = pre.sub("[emph] {\g<1>}", v.text)
+                    v.text = pre.sub(r"[emph] {\g<1>}", v.text)
                     v.text = v.text.replace("[emph]", "\\emph")
                 print("\\emph{{{}}} {}\\\\".format(v.index, v.text), file=o)
         print("\\end{multicols}", file=o)

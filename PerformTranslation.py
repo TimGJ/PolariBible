@@ -8,7 +8,9 @@ from PolariBible import *
 import re
 import time
 import pickle
-import sys
+import argparse
+import os
+from concurrent.futures import ProcessPoolExecutor
 
 def ProcessDictionaryEntries(b):
     """ Takes a list of dictionary entries from a file and
@@ -33,7 +35,7 @@ def CompileTranslationDictionary(files):
     table = []
     if type(files) == str:
         files = [files]
-    elif type(files) != list:
+    if type(files) != list:
         print("To compile the dictionary I require a list of files. Instead I got {foo}".format(foo=files))
     else:
         for f in files:
@@ -59,10 +61,8 @@ def Polarify(verse, table, hash):
     n = verse
     # First of all tokenise the input...
 
-    for t in table:
-        token="<token>{}</token>".format(t.index)
-        r = re.compile(r'\b{}\b'.format(t.english), re.IGNORECASE)
-        n = r.sub(token, n)
+    for pattern, token in table:
+        n = pattern.sub(token, n)
 
     # Now de-tokenise it (in a single line of code). To explain...
     # We have a line containing zero or more tokens - i.e. <token>nnn</token>
@@ -80,7 +80,7 @@ def Polarify(verse, table, hash):
     # use a lambda which achieves the same thing as a function but
     # with the hash structure accessible.
 
-    m = re.sub("<token>(\d+)</token>", lambda x: \
+    m = re.sub(r"<token>(\d+)</token>", lambda x: \
                "<polari><from>"+hash[int(x.group(1))].english+\
                "</from><to>"+hash[int(x.group(1))].polari+"</to></polari>", n)
     # Finally, if the replaced token was at the beginning of a sentence
@@ -113,10 +113,31 @@ def ProcessBook(book, table, hash):
     for c in book.chapters:
         ProcessChapter(c, table, hash)
 
-def ProcessBible(bible, table, hash):
-    for book in bible:
-        print("Polarifying {:<20} ({:3d} Chapters)".format(book.title, len(book.chapters)))
-        ProcessBook(book, table, hash)
+def PrepareWorker(table):
+    global rules, translations
+    translations = MakeHash(table)
+    rules = [
+        (re.compile(r"\b{}\b".format(entry.english), re.IGNORECASE),
+         "<token>{}</token>".format(entry.index))
+        for entry in table
+    ]
+
+
+def TranslateBook(book):
+    ProcessBook(book, rules, translations)
+    return book
+
+
+def ProcessBible(bible, table, jobs=1):
+    if jobs == 1 or len(bible) < 2:
+        PrepareWorker(table)
+        return [TranslateBook(book) for book in bible]
+
+    with ProcessPoolExecutor(max_workers=min(jobs, len(bible)),
+                             initializer=PrepareWorker, initargs=(table,)) as pool:
+        # map returns books in input order, regardless of when workers finish.
+        return list(pool.map(TranslateBook, bible))
+
 
 def WriteLexicon(t):
     # Writes the lexicon of Polari words and phrases used in the translation
@@ -140,9 +161,9 @@ def ProcessRawText():
      verse can be split on to multiple lines. """
     buff = open('kjv12.txt', 'r').readlines()
     print("Processing raw bible text ({} lines)".format(len(buff)))
-    bookre  = re.compile('^Book (?P<index>\d+)\s+(?P<title>\w.*)$')
-    blankre = re.compile('^\s*$')
-    versere = re.compile('^(?P<ref>\d+:\d+)\s*(?P<text>.*)$')
+    bookre  = re.compile(r'^Book (?P<index>\d+)\s+(?P<title>\w.*)$')
+    blankre = re.compile(r'^\s*$')
+    versere = re.compile(r'^(?P<ref>\d+:\d+)\s*(?P<text>.*)$')
     index = 0
     Bible = []
     for line in buff:
@@ -173,11 +194,17 @@ def ProcessRawText():
 
 if __name__ == '__main__':
 
+    parser = argparse.ArgumentParser(description="Translate the King James Bible into Polari.")
+    parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 1, 8),
+                        help="number of worker processes (default: up to 8)")
+    args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be at least 1")
+
     dictfiles = ['phrases.dict', 'words.dict']
     table = CompileTranslationDictionary(dictfiles)
-    hash  = MakeHash(table)
     bible = ProcessRawText()
-    ProcessBible(bible, table, hash)
+    bible = ProcessBible(bible, table, args.jobs)
     pickled="bible.pkl"
     with open(pickled, "wb") as picklefile:
         print("Dumping bible to {}".format(pickled))
