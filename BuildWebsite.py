@@ -57,12 +57,13 @@ def book_link(book, prefix=""):
     return f'<a href="{prefix}{book.stem}.html">{escape(book.title)}</a>'
 
 
-def book_directory(books):
+def book_directory(books, prefix="", heading_level=2):
     groups = []
     for testament in ("Old", "New"):
-        links = "\n".join(f"<li>{book_link(book)}</li>"
+        links = "\n".join(f"<li>{book_link(book, prefix)}</li>"
                           for book in books if book.testament == testament)
-        groups.append(f'<section class="book-group"><h2>{testament} Testament</h2>'
+        groups.append(f'<section class="book-group" id="{testament.lower()}-testament">'
+                      f'<h{heading_level}>{testament} Testament</h{heading_level}>'
                       f'<ul class="book-list">{links}</ul></section>')
     return '<div class="book-groups">' + "".join(groups) + "</div>"
 
@@ -119,8 +120,6 @@ def main():
     shutil.copyfile("build/images/GoodSamaritan.png", SITE / "assets" / "good-samaritan.png")
     shutil.copyfile("build/pdf/bible.pdf", SITE / "downloads" / "polari-bible.pdf")
 
-    popular = "\n".join(f"<li>{book_link(book, 'books/')}</li>" for book in books
-                         if book.title in ("Genesis", "Psalms", "Matthew", "John"))
     write_page("index.html", "The Polari Bible", f"""
 <section class="hero">
   <div class="hero-copy">
@@ -136,9 +135,9 @@ def main():
     <img src="assets/good-samaritan.png" alt="The Good Samaritan, an illustration from the Polari Bible">
   </figure>
 </section>
-<section class="browse">
-  <div><h2>Browse the books</h2><a href="books/">View all books →</a></div>
-  <ul class="book-list">{popular}</ul>
+<section class="browse" aria-labelledby="books-heading">
+  <h2 id="books-heading">Books</h2>
+  {book_directory(books, prefix="books/", heading_level=3)}
 </section>""")
 
     write_page("books/index.html", "Books · The Polari Bible", f"""

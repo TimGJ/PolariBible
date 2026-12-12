@@ -76,17 +76,11 @@ h2 { font-size: clamp(1.65rem, 3.6vw, 2.65rem); margin: 0 0 .6em; }
 .browse {
   max-width: 74rem;
   border-top: 1px solid var(--line);
-  display: grid;
-  gap: 1.25rem 3rem;
-  grid-template-columns: 1fr 2fr;
   padding-block: 2.5rem 4.5rem;
 }
-.browse > div a, .back { font: 650 .88rem/1.45 var(--ui); }
+.back { font: 650 .88rem/1.45 var(--ui); }
 .book-list {
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 1.2rem;
   padding: 0;
   margin: 0;
 }
@@ -96,6 +90,12 @@ h2 { font-size: clamp(1.65rem, 3.6vw, 2.65rem); margin: 0 0 .6em; }
 .directory { max-width: 74rem; padding-block: 3rem 5rem; }
 .book-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 3rem; }
 .book-group { min-width: 0; }
+.book-group :is(h2, h3) {
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.1;
+  margin: 0 0 .6em;
+}
 .book-filter { font: 600 .9rem/1.5 var(--ui); margin: 0 0 1.5rem; }
 .book-filter label { display: block; margin-bottom: .35rem; }
 .book-filter input {
@@ -125,10 +125,7 @@ h2 { font-size: clamp(1.65rem, 3.6vw, 2.65rem); margin: 0 0 .6em; }
 .adjacent span { display: block; color: var(--muted); font: .8rem/1.5 var(--ui); }
 .about h2 { margin-top: 1.2em; }
 @media (max-width: 47rem) {
-  .hero, .browse, .book-groups { grid-template-columns: 1fr; }
+  .hero, .book-groups { grid-template-columns: 1fr; }
   .hero h1 { font-size: clamp(3.45rem, 13vw, 5.6rem); }
   .hero-art { max-width: 34rem; }
-}
-@media (max-width: 23rem) {
-  .book-list { grid-template-columns: 1fr; }
 }
