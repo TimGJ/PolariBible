@@ -69,7 +69,7 @@
 
 <p>Tim Greening-Jackson, Manchester, June 2014</p>
 
-<h3> Supplementary note to seventh edition</h3>
+<h2>Supplementary note to seventh edition</h2>
 
 <p> When the Polari Bible was first produced in 2003 the world was a very different place. The idea that everyone on the
 planet would have a small supercomputer in his shirt pocket, connected to a ubiquitous network across which he could
@@ -80,5 +80,4 @@ years and so it seemed logical to host it there.</p>
 
 <p> The difficult bit: creating a website with a reasonable look and feel was done by ChatGPT Codex, as was the
 various bits of automation. </p>
-<br>
-<Tim Greening-Jackson, Manchester, December 2026>
+<p>Tim Greening-Jackson, Manchester, December 2026</p>
