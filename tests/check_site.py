@@ -38,8 +38,13 @@ def main():
     pages = {path: Page(path) for path in site.rglob("*.html")}
     if len(list((site / "books").glob("*.html"))) != 67:
         raise SystemExit("Expected all 66 books and a book index")
-    if not {site / "index.html", site / "about.html"}.issubset(pages):
-        raise SystemExit("Missing the home or About page")
+    if not {site / "index.html", site / "about.html", site / "glossary.html"}.issubset(pages):
+        raise SystemExit("Missing the home, introduction or glossary page")
+
+    if "books/genesis.html" not in pages[site / "about.html"].references:
+        raise SystemExit("The introduction must link to Genesis")
+    if "../glossary.html" not in pages[site / "books/revelation.html"].references:
+        raise SystemExit("Revelation must link to the glossary")
 
     book_pages = set((site / "books").glob("*.html")) - {site / "books/index.html"}
     expected_groups = {
