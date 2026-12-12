@@ -71,7 +71,7 @@
 
 <h3> Supplementary note to seventh edition</h3>
 
-<p> When the Polari Bible was first produced in 2023 the world was a very different place. The idea that everyone on the
+<p> When the Polari Bible was first produced in 2003 the world was a very different place. The idea that everyone on the
 planet would have a small supercomputer in his shirt pocket, connected to a ubiquitous network across which he could
 access the sum total of human knowledge, or have astonishingly competent AI assistants was the stuff of science fiction.</p>
 
