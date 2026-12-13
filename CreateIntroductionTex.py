@@ -20,6 +20,7 @@ def CreateIntroduction(ifile = "introduction.txt", ofile = "introduction.tex"):
 
     subs = {"<h1>": "\\section{", "</h1>":"}",
             "<h2>": "\\subsection{", "</h2>":"}",
+            "<h3>": "\\subsubsection{", "</h3>":"}",
             "<em>": "\\emph{", "</em>": "}",
             "<i>": "\\emph{", "</i>": "}",
             "<tt>": "\\emph{", "</tt>": "}",

@@ -1,7 +1,10 @@
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from BuildWebsite import render_verse
+from CreateIntroductionTex import CreateIntroduction
 from PerformTranslation import ProcessBible, ProcessDictionaryEntries
 from PolariBible import Book, Chapter, Verse
 
@@ -31,3 +34,15 @@ class TranslationTests(unittest.TestCase):
     def test_verse_html_escapes_source_and_translation(self):
         self.assertEqual(render_verse('A & B <polari><from>"C & D"</from><to>E < F</to></polari>'),
                          'A &amp; B <em class="polari" title="&quot;C &amp; D&quot;">E &lt; F</em>')
+
+    def test_introduction_h3_is_converted_to_latex(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory, "introduction.txt")
+            output = Path(directory, "introduction.tex")
+            source.write_text("<h3>Supplementary note</h3>\n", encoding="utf-8")
+
+            CreateIntroduction(source, output)
+
+            rendered = output.read_text(encoding="utf-8")
+            self.assertIn(r"\subsubsection{Supplementary note}", rendered)
+            self.assertNotIn("<h3>", rendered)
